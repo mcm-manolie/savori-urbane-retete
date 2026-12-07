@@ -21,16 +21,23 @@ public class RecipeRepository {
     private static final String MATCHES = "TRANSLATE(LOWER(title || ' ' || ingredients || ' ' || description),"
             + " 'ăâîșşțţ', 'aaisstt') LIKE :pattern";
 
+    private static final String MARKED_FIRST =
+            "CASE WHEN favorite OR rating IS NOT NULL OR notes IS NOT NULL THEN 0 ELSE 1 END";
+
     private final JdbcClient jdbc;
 
     public RecipeRepository(JdbcClient jdbc) {
         this.jdbc = jdbc;
     }
 
-    /** One page of rows. A blank search matches everything. */
+    /**
+     * One page of rows. A blank search matches everything, in id order. A search lists the
+     * recipes the user has marked (favorite, rated or with notes) before the others.
+     */
     public List<Recipe> find(String search, boolean favoritesOnly, int offset, int limit) {
         return jdbc.sql(SELECT + where(search, favoritesOnly)
-                        + " ORDER BY id LIMIT :limit OFFSET :offset")
+                        + (search.isBlank() ? " ORDER BY id" : " ORDER BY " + MARKED_FIRST + ", id")
+                        + " LIMIT :limit OFFSET :offset")
                 .param("pattern", pattern(search))
                 .param("limit", limit)
                 .param("offset", offset)

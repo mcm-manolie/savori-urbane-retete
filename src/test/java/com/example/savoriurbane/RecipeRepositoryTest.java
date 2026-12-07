@@ -58,4 +58,26 @@ class RecipeRepositoryTest {
         assertThat(refreshed.rating()).isEqualTo(5);
         assertThat(refreshed.favorite()).isTrue();
     }
+
+    @Test
+    void searchListsMarkedRecipesFirst() {
+        for (String name : new String[] { "unu", "doi", "trei", "patru" }) {
+            repository.insert(new Recipe(null, "Zacusca " + name, "x", "y", "z-" + name, false, null, null, null,
+                    null));
+        }
+        repository.setFavorite(id("doi"), true);
+        repository.setRating(id("trei"), 2);
+        repository.setNotes(id("patru"), "de refăcut");
+
+        assertThat(repository.find("zacusca", false, 0, 50)).extracting(Recipe::title)
+                .containsExactly("Zacusca doi", "Zacusca trei", "Zacusca patru", "Zacusca unu");
+        // The order holds across pages, and does not apply without a search.
+        assertThat(repository.find("zacusca", false, 3, 50)).extracting(Recipe::title)
+                .containsExactly("Zacusca unu");
+        assertThat(repository.find("", false, 0, 50)).extracting(Recipe::id).isSorted();
+    }
+
+    private long id(String name) {
+        return repository.find("zacusca " + name, false, 0, 1).getFirst().id();
+    }
 }
