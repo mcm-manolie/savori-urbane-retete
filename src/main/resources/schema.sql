@@ -14,3 +14,5 @@ ALTER TABLE recipe ADD COLUMN IF NOT EXISTS notes TEXT;   -- written by the user
 ALTER TABLE recipe ADD COLUMN IF NOT EXISTS description_links TEXT;
 -- Photos in the text, one "paragraph url alt" per line; shown before that paragraph (counted from 0).
 ALTER TABLE recipe ADD COLUMN IF NOT EXISTS description_images TEXT;
+-- Removed from the list by the user. The row is kept, so that an import does not bring it back.
+ALTER TABLE recipe ADD COLUMN IF NOT EXISTS hidden BOOLEAN NOT NULL DEFAULT FALSE;

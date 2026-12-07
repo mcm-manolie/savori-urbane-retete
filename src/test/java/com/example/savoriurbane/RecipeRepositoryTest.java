@@ -77,6 +77,21 @@ class RecipeRepositoryTest {
         assertThat(repository.find("", false, 0, 50)).extracting(Recipe::id).isSorted();
     }
 
+    @Test
+    void hiddenRecipesLeaveTheListButStayStored() {
+        repository.insert(new Recipe(null, "Gogoși", "x", "y", "g-1", false, null, null, null, null));
+        long id = repository.find("gogosi", false, 0, 1).getFirst().id();
+        repository.setFavorite(id, true);
+
+        assertThat(repository.hide(id)).isTrue();
+
+        assertThat(repository.find("gogosi", false, 0, 50)).isEmpty();
+        assertThat(repository.count("gogosi", true)).isZero();
+        assertThat(repository.find("", false, 0, 50)).extracting(Recipe::id).doesNotContain(id);
+        assertThat(repository.sourceUrls()).contains("g-1");
+        assertThat(repository.hide(-1)).isFalse();
+    }
+
     private long id(String name) {
         return repository.find("zacusca " + name, false, 0, 1).getFirst().id();
     }

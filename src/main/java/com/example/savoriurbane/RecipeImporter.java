@@ -57,7 +57,7 @@ public class RecipeImporter implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) throws InterruptedException {
-        if (requested || refresh || (enabled && repository.count("", false) == 0)) {
+        if (requested || refresh || (enabled && repository.sourceUrls().isEmpty())) {
             importAll();
         }
     }
@@ -97,7 +97,7 @@ public class RecipeImporter implements ApplicationRunner {
             Thread.sleep(PAUSE);
         }
         log.info("Import finished: {} added, {} refreshed, {} skipped, {} stored", added, refreshed, skipped,
-                repository.count("", false));
+                stored.size());
     }
 
     /** Null when the page could not be read after several attempts. */

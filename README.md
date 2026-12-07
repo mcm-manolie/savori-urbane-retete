@@ -22,6 +22,9 @@ Recipes can also be rated from 1 to 5; click the current rating again to clear i
 
 Search results list favorites, rated recipes and recipes with notes first.
 
+**Remove** takes a recipe off the list. It stays in the database; to bring all
+removed recipes back, run `UPDATE recipe SET hidden = FALSE;`.
+
 Clicking a title opens the recipe's own page, where you can write notes. Notes are
 stored in the `notes` column and shown in the table.
 

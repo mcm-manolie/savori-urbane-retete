@@ -29,7 +29,7 @@
     <div class="table-wrap">
         <table>
             <thead>
-            <tr><th aria-label="favorite">★</th><th>id</th><th>title</th><th>rating</th><th>notes</th><th>ingredients</th><th>description</th></tr>
+            <tr><th aria-label="favorite">★</th><th>id</th><th>title</th><th>rating</th><th>notes</th><th>ingredients</th><th>description</th><th aria-label="remove"></th></tr>
             </thead>
             <tbody>
             <tr th:each="recipe : ${recipes}">
@@ -63,9 +63,12 @@
                         <div class="description" th:insert="~{fragments :: description(${recipe})}"></div>
                     </details>
                 </td>
+                <td>
+                    <button type="button" class="remove" th:data-id="${recipe.id}" th:data-title="${recipe.title}">Remove</button>
+                </td>
             </tr>
             <tr th:if="${recipes.isEmpty()}">
-                <td colspan="7">Niciun rând.</td>
+                <td colspan="8">Niciun rând.</td>
             </tr>
             </tbody>
         </table>
@@ -107,6 +110,19 @@
             });
         } catch (error) {
             alert('Nu s-a putut salva. Încercați din nou.');
+        }
+    }));
+
+    document.querySelectorAll('.remove').forEach(button => button.addEventListener('click', async () => {
+        if (!confirm(`Eliminați din listă „${button.dataset.title}”?`)) return;
+        button.disabled = true;
+        try {
+            const response = await fetch(`/recipes/${button.dataset.id}`, {method: 'DELETE'});
+            if (!response.ok) throw new Error(response.status);
+            location.reload();
+        } catch (error) {
+            button.disabled = false;
+            alert('Nu s-a putut elimina. Încercați din nou.');
         }
     }));
 </script>

@@ -80,6 +80,14 @@ public class RecipeRepository {
                 .update() > 0;
     }
 
+    /** Takes the recipe off the list. Returns false when there is no recipe with that id. */
+    public boolean hide(long id) {
+        return jdbc.sql("UPDATE recipe SET hidden = TRUE WHERE id = ?")
+                .param(id)
+                .update() > 0;
+    }
+
+    /** Of every stored recipe, hidden ones included. */
     public Set<String> sourceUrls() {
         return new HashSet<>(jdbc.sql("SELECT source_url FROM recipe").query(String.class).list());
     }
@@ -105,13 +113,14 @@ public class RecipeRepository {
 
     private static String where(String search, boolean favoritesOnly) {
         List<String> conditions = new ArrayList<>();
+        conditions.add("NOT hidden");
         if (!search.isBlank()) {
             conditions.add(MATCHES);
         }
         if (favoritesOnly) {
             conditions.add("favorite");
         }
-        return conditions.isEmpty() ? "" : " WHERE " + String.join(" AND ", conditions);
+        return " WHERE " + String.join(" AND ", conditions);
     }
 
     private static String pattern(String search) {
