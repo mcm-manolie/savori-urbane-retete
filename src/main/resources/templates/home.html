@@ -3,25 +3,61 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Rețete de la Savori Urbane</title>
+    <title>Baza de date cu rețete</title>
     <link rel="stylesheet" th:href="@{/css/style.css}">
 </head>
 <body>
 <header>
-    <h1>Ultimele rețete</h1>
-    <p>Rețete și fotografii de pe <a href="https://savoriurbane.com">savoriurbane.com</a></p>
+    <h1>Tabel: <code>recipe</code></h1>
+    <p>Rețete de pe <a href="https://savoriurbane.com/lista-retete-de-la-a-la-z/">savoriurbane.com</a></p>
 </header>
 <main>
-    <p class="empty" th:if="${recipes.isEmpty()}">Rețetele nu pot fi încărcate acum. Încercați din nou mai târziu.</p>
-    <ul class="grid">
-        <li class="card" th:each="recipe : ${recipes}">
-            <a th:href="${recipe.url}" target="_blank" rel="noopener">
-                <img th:if="${recipe.imageUrl}" th:src="${recipe.imageUrl}" alt="" loading="lazy">
-                <h2 th:text="${recipe.title}">Titlu</h2>
-                <p th:text="${#strings.abbreviate(recipe.excerpt, 160)}">Descriere</p>
-            </a>
-        </li>
-    </ul>
+    <div class="toolbar">
+        <input id="filter" type="search" placeholder="Caută în titlu, ingrediente, descriere…" aria-label="Caută">
+        <span><span id="shown" th:text="${recipes.size()}">0</span> / <span th:text="${recipes.size()}">0</span> rânduri</span>
+    </div>
+    <div class="table-wrap">
+        <table>
+            <thead>
+            <tr><th>id</th><th>title</th><th>ingredients</th><th>description</th></tr>
+            </thead>
+            <tbody>
+            <tr th:each="recipe : ${recipes}">
+                <td th:text="${recipe.id}">1</td>
+                <td><a th:href="${recipe.sourceUrl}" th:text="${recipe.title}" target="_blank" rel="noopener">Titlu</a></td>
+                <td>
+                    <details>
+                        <summary th:text="|${recipe.ingredientList().size()} rânduri|">ingrediente</summary>
+                        <ul>
+                            <li th:each="line : ${recipe.ingredientList()}" th:text="${line}">ingredient</li>
+                        </ul>
+                    </details>
+                </td>
+                <td>
+                    <details>
+                        <summary th:text="${#strings.abbreviate(recipe.description, 120)}">descriere</summary>
+                        <div class="description" th:text="${recipe.description}">text</div>
+                    </details>
+                </td>
+            </tr>
+            <tr th:if="${recipes.isEmpty()}">
+                <td colspan="4">Baza de date este goală. Verificați jurnalul aplicației.</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
 </main>
+<script>
+    const rows = document.querySelectorAll('tbody tr');
+    document.getElementById('filter').addEventListener('input', event => {
+        const query = event.target.value.toLowerCase();
+        let shown = 0;
+        rows.forEach(row => {
+            row.hidden = !row.textContent.toLowerCase().includes(query);
+            if (!row.hidden) shown++;
+        });
+        document.getElementById('shown').textContent = shown;
+    });
+</script>
 </body>
 </html>
