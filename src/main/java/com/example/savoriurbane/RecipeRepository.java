@@ -4,6 +4,7 @@ import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -11,6 +12,9 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public class RecipeRepository {
+
+    private static final String SELECT =
+            "SELECT id, title, ingredients, description, source_url, favorite, rating, notes FROM recipe";
 
     /** Matches the search text against the three text columns, ignoring case and Romanian diacritics. */
     private static final String MATCHES = "TRANSLATE(LOWER(title || ' ' || ingredients || ' ' || description),"
@@ -24,14 +28,20 @@ public class RecipeRepository {
 
     /** One page of rows. A blank search matches everything. */
     public List<Recipe> find(String search, boolean favoritesOnly, int offset, int limit) {
-        return jdbc.sql("SELECT id, title, ingredients, description, source_url, favorite, rating FROM recipe"
-                        + where(search, favoritesOnly)
+        return jdbc.sql(SELECT + where(search, favoritesOnly)
                         + " ORDER BY id LIMIT :limit OFFSET :offset")
                 .param("pattern", pattern(search))
                 .param("limit", limit)
                 .param("offset", offset)
                 .query(Recipe.class)
                 .list();
+    }
+
+    public Optional<Recipe> findById(long id) {
+        return jdbc.sql(SELECT + " WHERE id = ?")
+                .param(id)
+                .query(Recipe.class)
+                .optional();
     }
 
     public int count(String search, boolean favoritesOnly) {
@@ -52,6 +62,13 @@ public class RecipeRepository {
     public boolean setRating(long id, Integer rating) {
         return jdbc.sql("UPDATE recipe SET rating = ? WHERE id = ?")
                 .params(rating, id)
+                .update() > 0;
+    }
+
+    /** Blank notes are stored as null. Returns false when there is no recipe with that id. */
+    public boolean setNotes(long id, String notes) {
+        return jdbc.sql("UPDATE recipe SET notes = ? WHERE id = ?")
+                .params(notes == null || notes.isBlank() ? null : notes.strip(), id)
                 .update() > 0;
     }
 

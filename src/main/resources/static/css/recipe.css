@@ -1,0 +1,17 @@
+body { margin: 0; font-family: system-ui, sans-serif; background: #faf7f2; color: #2b2b2b; line-height: 1.6; }
+main { max-width: 46rem; margin: 0 auto; padding: 1.5rem 1.25rem 3rem; }
+a { color: #b3471d; }
+.back { text-decoration: none; font-size: .9rem; }
+h1 { font-family: Georgia, serif; font-size: 1.9rem; line-height: 1.25; margin: .75rem 0 1.5rem; }
+.box { border-radius: 10px; padding: 1rem 1.25rem; margin-bottom: 1.25rem; box-shadow: 0 1px 4px rgba(0, 0, 0, .1); }
+.box h2 { margin: 0 0 .6rem; font-size: 1.05rem; }
+.notes { background: #fff8dc; }
+.notes textarea { box-sizing: border-box; width: 100%; font: inherit; padding: .5rem .65rem; border: 1px solid #ddd0a0; border-radius: 6px; resize: vertical; }
+.actions { display: flex; align-items: center; gap: .75rem; margin-top: .5rem; }
+.actions button { font: inherit; padding: .35rem 1.1rem; border: 0; border-radius: 6px; background: #b3471d; color: #fff; cursor: pointer; }
+.actions span { font-size: .9rem; color: #666; }
+.ingredients { background: #fff; }
+.ingredients ul { margin: 0; padding-left: 1.2rem; }
+.ingredients li { padding: .15rem 0; }
+article h3 { font-family: Georgia, serif; font-size: 1.2rem; line-height: 1.35; margin: 1.75rem 0 .5rem; }
+.source { margin-top: 2rem; font-size: .9rem; }

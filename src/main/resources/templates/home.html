@@ -29,7 +29,7 @@
     <div class="table-wrap">
         <table>
             <thead>
-            <tr><th aria-label="favorite">★</th><th>id</th><th>title</th><th>rating</th><th>ingredients</th><th>description</th></tr>
+            <tr><th aria-label="favorite">★</th><th>id</th><th>title</th><th>rating</th><th>notes</th><th>ingredients</th><th>description</th></tr>
             </thead>
             <tbody>
             <tr th:each="recipe : ${recipes}">
@@ -39,7 +39,7 @@
                             th:aria-label="|Favorit: ${recipe.title}|">☆</button>
                 </td>
                 <td th:text="${recipe.id}">1</td>
-                <td><a th:href="${recipe.sourceUrl}" th:text="${recipe.title}" target="_blank" rel="noopener">Titlu</a></td>
+                <td><a th:href="@{/recipes/{id}(id=${recipe.id}, q=${q}, favorites=${favorites}, page=${page})}" th:text="${recipe.title}">Titlu</a></td>
                 <td>
                     <div class="rating" th:data-id="${recipe.id}" th:data-rating="${recipe.rating ?: 0}"
                          role="group" th:aria-label="|Notă: ${recipe.title}|">
@@ -48,6 +48,7 @@
                                 th:aria-pressed="${recipe.rating == n}" th:aria-label="|${n} din 5|">★</button>
                     </div>
                 </td>
+                <td><div class="note" th:text="${recipe.notes}"></div></td>
                 <td>
                     <details>
                         <summary th:text="|${recipe.ingredientList().size()} rânduri|">ingrediente</summary>
@@ -64,7 +65,7 @@
                 </td>
             </tr>
             <tr th:if="${recipes.isEmpty()}">
-                <td colspan="6">Niciun rând.</td>
+                <td colspan="7">Niciun rând.</td>
             </tr>
             </tbody>
         </table>

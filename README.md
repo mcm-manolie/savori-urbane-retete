@@ -20,6 +20,9 @@ favorites only. Favorites are stored in the `favorite` column.
 
 Recipes can also be rated from 1 to 5; click the current rating again to clear it.
 
+Clicking a title opens the recipe's own page, where you can write notes. Notes are
+stored in the `notes` column and shown in the table.
+
 All recipes are imported on startup when the table is empty. To add recipes
 published since then:
 

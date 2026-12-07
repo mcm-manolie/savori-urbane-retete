@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ro" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${recipe.title}">Rețetă</title>
+    <link rel="stylesheet" th:href="@{/css/recipe.css}">
+</head>
+<body>
+<main>
+    <a class="back" th:href="@{/(q=${q}, favorites=${favorites}, page=${page})}">‹ Înapoi la listă</a>
+    <h1 th:text="${recipe.title}">Titlu</h1>
+
+    <section class="box notes">
+        <h2><label for="notes">Notițele mele</label></h2>
+        <textarea id="notes" rows="4" th:data-id="${recipe.id}" th:maxlength="${maxNotes}"
+                  th:text="${recipe.notes}" placeholder="De exemplu: am pus mai puțin zahăr…"></textarea>
+        <div class="actions">
+            <button type="button" id="save">Salvează</button>
+            <span id="status" role="status"></span>
+        </div>
+    </section>
+
+    <section class="box ingredients">
+        <h2>Ingrediente</h2>
+        <ul>
+            <li th:each="line : ${recipe.ingredientList()}" th:text="${line}">ingredient</li>
+        </ul>
+    </section>
+
+    <article>
+        <th:block th:each="paragraph : ${recipe.paragraphs()}">
+            <h3 th:if="${paragraph.heading}" th:text="${paragraph.text}">Subtitlu</h3>
+            <p th:unless="${paragraph.heading}" th:text="${paragraph.text}">Text</p>
+        </th:block>
+    </article>
+
+    <p class="source"><a th:href="${recipe.sourceUrl}" target="_blank" rel="noopener">Vezi rețeta originală, cu fotografii, pe savoriurbane.com</a></p>
+</main>
+<script>
+    const notes = document.getElementById('notes');
+    const status = document.getElementById('status');
+    let saved = notes.value;
+
+    document.getElementById('save').addEventListener('click', async () => {
+        const text = notes.value;
+        status.textContent = 'Se salvează…';
+        try {
+            const response = await fetch(`/recipes/${notes.dataset.id}/notes`,
+                    {method: 'PUT', headers: {'Content-Type': 'text/plain;charset=UTF-8'}, body: text});
+            if (!response.ok) throw new Error(response.status);
+            saved = text;
+            status.textContent = 'Salvat ✓';
+        } catch (error) {
+            status.textContent = 'Nu s-a putut salva. Încercați din nou.';
+        }
+    });
+    notes.addEventListener('input', () => status.textContent = notes.value === saved ? '' : 'Nesalvat');
+    window.addEventListener('beforeunload', event => {
+        if (notes.value !== saved) event.preventDefault();
+    });
+</script>
+</body>
+</html>

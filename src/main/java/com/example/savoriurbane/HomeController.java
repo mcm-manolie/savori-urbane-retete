@@ -1,5 +1,7 @@
 package com.example.savoriurbane;
 
+import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -19,7 +21,9 @@ public class HomeController {
     @GetMapping("/")
     public String home(@RequestParam(defaultValue = "") String q,
             @RequestParam(defaultValue = "false") boolean favorites,
-            @RequestParam(defaultValue = "1") int page, Model model) {
+            @RequestParam(defaultValue = "1") int page, Model model, HttpServletResponse response) {
+        // Going back from a recipe page must show the notes just saved there.
+        response.setHeader(HttpHeaders.CACHE_CONTROL, "no-store");
         int total = recipes.count(q, favorites);
         int pages = Math.max(1, (total + PAGE_SIZE - 1) / PAGE_SIZE);
         int current = Math.clamp(page, 1, pages);

@@ -17,8 +17,8 @@ class RecipeRepositoryTest {
 
     @Test
     void searchesAndPages() {
-        repository.insert(new Recipe(null, "Prăjitură", "100 g făină", "Se coace.", "u1", false, null));
-        repository.insert(new Recipe(null, "Supă", "apă", "Se fierbe 100% natural.", "u2", false, null));
+        repository.insert(new Recipe(null, "Prăjitură", "100 g făină", "Se coace.", "u1", false, null, null));
+        repository.insert(new Recipe(null, "Supă", "apă", "Se fierbe 100% natural.", "u2", false, null, null));
 
         assertThat(repository.count("", false)).isEqualTo(2);
         assertThat(repository.find("", false, 1, 50)).extracting(Recipe::title).containsExactly("Supă");
@@ -39,5 +39,10 @@ class RecipeRepositoryTest {
         assertThatThrownBy(() -> repository.setRating(soup, 6)).isInstanceOf(DataIntegrityViolationException.class);
         repository.setRating(soup, null);
         assertThat(repository.find("supa", false, 0, 1).getFirst().rating()).isNull();
+
+        assertThat(repository.setNotes(soup, "  Mai puțină sare.\n")).isTrue();
+        assertThat(repository.findById(soup).orElseThrow().notes()).isEqualTo("Mai puțină sare.");
+        repository.setNotes(soup, "   ");
+        assertThat(repository.findById(soup).orElseThrow().notes()).isNull();
     }
 }
