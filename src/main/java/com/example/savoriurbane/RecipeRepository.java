@@ -14,7 +14,7 @@ import org.springframework.stereotype.Repository;
 public class RecipeRepository {
 
     private static final String SELECT =
-            "SELECT id, title, ingredients, description, source_url, favorite, rating, notes, description_links"
+            "SELECT id, title, ingredients, description, source_url, favorite, rating, notes, description_links, description_images"
             + " FROM recipe";
 
     /** Matches the search text against the three text columns, ignoring case and Romanian diacritics. */
@@ -78,19 +78,21 @@ public class RecipeRepository {
     }
 
     public void insert(Recipe recipe) {
-        jdbc.sql("INSERT INTO recipe (title, ingredients, description, description_links, source_url)"
-                        + " VALUES (?, ?, ?, ?, ?)")
+        jdbc.sql("INSERT INTO recipe"
+                        + " (title, ingredients, description, description_links, description_images, source_url)"
+                        + " VALUES (?, ?, ?, ?, ?, ?)")
                 .params(recipe.title(), recipe.ingredients(), recipe.description(), recipe.descriptionLinks(),
-                        recipe.sourceUrl())
+                        recipe.descriptionImages(), recipe.sourceUrl())
                 .update();
     }
 
     /** Replaces what came from the site, found by address. Favorites, ratings and notes are kept. */
     public void refresh(Recipe recipe) {
-        jdbc.sql("UPDATE recipe SET title = ?, ingredients = ?, description = ?, description_links = ?"
+        jdbc.sql("UPDATE recipe SET title = ?, ingredients = ?, description = ?, description_links = ?,"
+                        + " description_images = ?"
                         + " WHERE source_url = ?")
                 .params(recipe.title(), recipe.ingredients(), recipe.description(), recipe.descriptionLinks(),
-                        recipe.sourceUrl())
+                        recipe.descriptionImages(), recipe.sourceUrl())
                 .update();
     }
 

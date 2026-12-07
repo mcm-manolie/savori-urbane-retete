@@ -12,3 +12,5 @@ ALTER TABLE recipe ADD COLUMN IF NOT EXISTS rating SMALLINT CHECK (rating BETWEE
 ALTER TABLE recipe ADD COLUMN IF NOT EXISTS notes TEXT;   -- written by the user; null: none
 -- Links inside description, one "start end url" per line, as character positions.
 ALTER TABLE recipe ADD COLUMN IF NOT EXISTS description_links TEXT;
+-- Photos in the text, one "paragraph url alt" per line; shown before that paragraph (counted from 0).
+ALTER TABLE recipe ADD COLUMN IF NOT EXISTS description_images TEXT;

@@ -47,6 +47,24 @@ class RecipeParserTest {
     }
 
     @Test
+    void keepsPhotosInPlaceAndDropsAdverts() {
+        String html = """
+                <div class="easyrecipe"><img src="https://x.test/box.jpg"><ul><li class="ingredient">sare</li></ul></div>
+                <p><a href="https://x.test/1.jpg"><img src="https://x.test/1.jpg" alt="Prima  foto"></a></p>
+                <p>Unu.</p>
+                <p><a href="https://x.test/alta-reteta/"><img src="https://x.test/reclama.jpg"></a></p>
+                <p><img src="https://x.test/2.jpg"></p>
+                """;
+
+        Recipe recipe = RecipeParser.parse("Titlu", html, "url").orElseThrow();
+
+        assertThat(recipe.description()).isEqualTo("Unu.");
+        assertThat(recipe.paragraphs().getFirst().images())
+                .containsExactly(new Recipe.Image(0, "https://x.test/1.jpg", "Prima foto"));
+        assertThat(recipe.closingImages()).containsExactly(new Recipe.Image(1, "https://x.test/2.jpg", ""));
+    }
+
+    @Test
     void ignoresPostWithoutIngredients() {
         assertThat(RecipeParser.parse("T", "<p>Aniversare</p>", "url")).isEmpty();
     }

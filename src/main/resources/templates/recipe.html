@@ -28,9 +28,16 @@
         </ul>
     </section>
 
-    <article th:insert="~{fragments :: description(${recipe})}"></article>
+    <article>
+        <th:block th:each="paragraph : ${recipe.paragraphs()}">
+            <img th:each="image : ${paragraph.images}" th:src="${image.url}" th:alt="${image.alt}" loading="lazy">
+            <h3 th:if="${paragraph.heading}"><th:block th:insert="~{fragments :: segments(${paragraph.segments})}"/></h3>
+            <p th:unless="${paragraph.heading}"><th:block th:insert="~{fragments :: segments(${paragraph.segments})}"/></p>
+        </th:block>
+        <img th:each="image : ${recipe.closingImages()}" th:src="${image.url}" th:alt="${image.alt}" loading="lazy">
+    </article>
 
-    <p class="source"><a th:href="${recipe.sourceUrl}" target="_blank" rel="noopener">Vezi rețeta originală, cu fotografii, pe savoriurbane.com</a></p>
+    <p class="source"><a th:href="${recipe.sourceUrl}" target="_blank" rel="noopener">Vezi rețeta originală, pe savoriurbane.com</a></p>
 </main>
 <script>
     const notes = document.getElementById('notes');

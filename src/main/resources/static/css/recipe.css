@@ -15,3 +15,4 @@ h1 { font-family: Georgia, serif; font-size: 1.9rem; line-height: 1.25; margin: 
 .ingredients li { padding: .15rem 0; }
 article h3 { font-family: Georgia, serif; font-size: 1.2rem; line-height: 1.35; margin: 1.75rem 0 .5rem; }
 .source { margin-top: 2rem; font-size: .9rem; }
+article img { display: block; max-width: 100%; height: auto; margin: 1.25rem auto; border-radius: 10px; }

@@ -28,7 +28,8 @@ published since then:
 
     ./mvnw spring-boot:run -Dspring-boot.run.arguments=--recipes.import=true
 
-Links in the text that say "aici" are kept. To re-read the text of recipes already
+Links in the text that say "aici" are kept, and so are the addresses of the
+photos, which are shown on the recipe page and loaded from the site. To re-read the text of recipes already
 stored (favorites, ratings and notes are kept):
 
     ./mvnw spring-boot:run -Dspring-boot.run.arguments=--recipes.refresh=true

@@ -22,6 +22,7 @@ final class RecipeParser {
     private static final Pattern AICI = Pattern.compile("(?i)\\baici\\b");
     private static final Pattern MARKER = Pattern.compile("\uE000(\\d+)\uE001([^\uE000-\uE002]*)\uE002");
     private static final String MARKED = "data-marked";
+    private static final Pattern IMAGE_FILE = Pattern.compile("(?i)\\.(jpe?g|png|gif|webp)(\\?.*)?$");
 
     private RecipeParser() {
     }
@@ -45,10 +46,19 @@ final class RecipeParser {
 
         // Some posts keep the method inside the recipe box; save it before dropping the box.
         List<String> boxed = doc.select(".easyrecipe .ERSInstructions li, .easyrecipe .ERSNotes").eachText();
-        doc.select(".easyrecipe, img, iframe, script, style").remove();
+        doc.select(".easyrecipe, iframe, script, style").remove();
 
         List<String> paragraphs = new ArrayList<>();
-        for (Element block : doc.select(BLOCKS)) {
+        List<String> images = new ArrayList<>();
+        for (Element block : doc.select(BLOCKS + ", img")) {
+            if (block.is("img")) {
+                String url = webAddress(block.attr("src"));
+                if (url != null && !isPromo(block)) {
+                    String alt = block.attr("alt").replaceAll("\\s+", " ").strip();
+                    images.add(new Recipe.Image(paragraphs.size(), url, alt).format());
+                }
+                continue;
+            }
             boolean nested = block.parents().stream().anyMatch(parent -> parent.is("p, li"));
             String text = block.text().replace(' ', ' ').strip();
             // A block that is nearly all link text points to another article; "aici" links are wanted.
@@ -78,7 +88,8 @@ final class RecipeParser {
         description.append(marked.substring(copied));
 
         return Optional.of(new Recipe(null, title, String.join("\n", ingredients), description.toString(),
-                sourceUrl, false, null, null, links.isEmpty() ? null : String.join("\n", links)));
+                sourceUrl, false, null, null, links.isEmpty() ? null : String.join("\n", links),
+                images.isEmpty() ? null : String.join("\n", images)));
     }
 
     /**
@@ -88,15 +99,27 @@ final class RecipeParser {
     private static List<String> markLinks(Document doc) {
         List<String> urls = new ArrayList<>();
         for (Element link : doc.select("a[href]")) {
-            String url = link.attr("href").strip().replace(" ", "%20");
-            if (url.startsWith("//")) {
-                url = "https:" + url;
-            }
-            if (AICI.matcher(link.text()).find() && url.matches("(?i)https?://.+")) {
+            String url = webAddress(link.attr("href"));
+            if (url != null && AICI.matcher(link.text()).find()) {
                 link.prependText("\uE000" + urls.size() + "\uE001").appendText("\uE002").attr(MARKED, true);
                 urls.add(url);
             }
         }
         return urls;
+    }
+
+    /** A photo that links to another page advertises a different article. */
+    private static boolean isPromo(Element image) {
+        Element link = image.closest("a[href]");
+        return link != null && !IMAGE_FILE.matcher(link.attr("href")).find();
+    }
+
+    /** Null unless the value is a web address. */
+    private static String webAddress(String value) {
+        String url = value.strip().replace(" ", "%20");
+        if (url.startsWith("//")) {
+            url = "https:" + url;
+        }
+        return url.matches("(?i)https?://.+") ? url : null;
     }
 }
