@@ -18,6 +18,8 @@ Collections of recipes (titles with the plural "rețete") are not imported.
 Each row has a star to mark it as a favorite, and the table can be filtered to
 favorites only. Favorites are stored in the `favorite` column.
 
+Recipes can also be rated from 1 to 5; click the current rating again to clear it.
+
 All recipes are imported on startup when the table is empty. To add recipes
 published since then:
 

@@ -29,7 +29,7 @@
     <div class="table-wrap">
         <table>
             <thead>
-            <tr><th aria-label="favorite">★</th><th>id</th><th>title</th><th>ingredients</th><th>description</th></tr>
+            <tr><th aria-label="favorite">★</th><th>id</th><th>title</th><th>rating</th><th>ingredients</th><th>description</th></tr>
             </thead>
             <tbody>
             <tr th:each="recipe : ${recipes}">
@@ -40,6 +40,14 @@
                 </td>
                 <td th:text="${recipe.id}">1</td>
                 <td><a th:href="${recipe.sourceUrl}" th:text="${recipe.title}" target="_blank" rel="noopener">Titlu</a></td>
+                <td>
+                    <div class="rating" th:data-id="${recipe.id}" th:data-rating="${recipe.rating ?: 0}"
+                         role="group" th:aria-label="|Notă: ${recipe.title}|">
+                        <button type="button" th:each="n : ${#numbers.sequence(1, 5)}" th:data-value="${n}"
+                                th:classappend="${recipe.rating != null && n <= recipe.rating} ? 'on'"
+                                th:aria-pressed="${recipe.rating == n}" th:aria-label="|${n} din 5|">★</button>
+                    </div>
+                </td>
                 <td>
                     <details>
                         <summary th:text="|${recipe.ingredientList().size()} rânduri|">ingrediente</summary>
@@ -56,7 +64,7 @@
                 </td>
             </tr>
             <tr th:if="${recipes.isEmpty()}">
-                <td colspan="5">Niciun rând.</td>
+                <td colspan="6">Niciun rând.</td>
             </tr>
             </tbody>
         </table>
@@ -78,6 +86,26 @@
             alert('Nu s-a putut salva. Încercați din nou.');
         } finally {
             star.disabled = false;
+        }
+    }));
+
+    // Clicking a star rates the recipe; clicking the current rating again clears it.
+    document.querySelectorAll('.rating').forEach(group => group.addEventListener('click', async event => {
+        const button = event.target.closest('button');
+        if (!button) return;
+        const clicked = Number(button.dataset.value);
+        const rating = clicked === Number(group.dataset.rating) ? 0 : clicked;
+        const url = `/recipes/${group.dataset.id}/rating`;
+        try {
+            const response = await fetch(rating ? `${url}?value=${rating}` : url, {method: rating ? 'PUT' : 'DELETE'});
+            if (!response.ok) throw new Error(response.status);
+            group.dataset.rating = rating;
+            group.querySelectorAll('button').forEach(star => {
+                star.classList.toggle('on', Number(star.dataset.value) <= rating);
+                star.setAttribute('aria-pressed', Number(star.dataset.value) === rating);
+            });
+        } catch (error) {
+            alert('Nu s-a putut salva. Încercați din nou.');
         }
     }));
 </script>

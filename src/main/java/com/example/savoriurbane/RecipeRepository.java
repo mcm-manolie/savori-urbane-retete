@@ -24,7 +24,7 @@ public class RecipeRepository {
 
     /** One page of rows. A blank search matches everything. */
     public List<Recipe> find(String search, boolean favoritesOnly, int offset, int limit) {
-        return jdbc.sql("SELECT id, title, ingredients, description, source_url, favorite FROM recipe"
+        return jdbc.sql("SELECT id, title, ingredients, description, source_url, favorite, rating FROM recipe"
                         + where(search, favoritesOnly)
                         + " ORDER BY id LIMIT :limit OFFSET :offset")
                 .param("pattern", pattern(search))
@@ -45,6 +45,13 @@ public class RecipeRepository {
     public boolean setFavorite(long id, boolean favorite) {
         return jdbc.sql("UPDATE recipe SET favorite = ? WHERE id = ?")
                 .params(favorite, id)
+                .update() > 0;
+    }
+
+    /** A null rating clears it. Returns false when there is no recipe with that id. */
+    public boolean setRating(long id, Integer rating) {
+        return jdbc.sql("UPDATE recipe SET rating = ? WHERE id = ?")
+                .params(rating, id)
                 .update() > 0;
     }
 

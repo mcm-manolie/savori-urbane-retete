@@ -8,3 +8,4 @@ CREATE TABLE IF NOT EXISTS recipe (
 
 -- Added after the first release, so existing tables get it here.
 ALTER TABLE recipe ADD COLUMN IF NOT EXISTS favorite BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE recipe ADD COLUMN IF NOT EXISTS rating SMALLINT CHECK (rating BETWEEN 1 AND 5);   -- null: not rated

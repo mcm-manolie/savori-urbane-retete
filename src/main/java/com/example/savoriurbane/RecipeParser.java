@@ -53,6 +53,6 @@ final class RecipeParser {
         paragraphs.addAll(boxed);
 
         return Optional.of(new Recipe(null, title, String.join("\n", ingredients),
-                String.join("\n\n", paragraphs), sourceUrl, false));
+                String.join("\n\n", paragraphs), sourceUrl, false, null));
     }
 }

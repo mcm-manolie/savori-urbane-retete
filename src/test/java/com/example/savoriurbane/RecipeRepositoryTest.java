@@ -1,10 +1,12 @@
 package com.example.savoriurbane;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.dao.DataIntegrityViolationException;
 
 @SpringBootTest(properties = { "spring.datasource.url=jdbc:h2:mem:repo;MODE=PostgreSQL",
         "recipes.import-when-empty=false" })
@@ -15,8 +17,8 @@ class RecipeRepositoryTest {
 
     @Test
     void searchesAndPages() {
-        repository.insert(new Recipe(null, "Prăjitură", "100 g făină", "Se coace.", "u1", false));
-        repository.insert(new Recipe(null, "Supă", "apă", "Se fierbe 100% natural.", "u2", false));
+        repository.insert(new Recipe(null, "Prăjitură", "100 g făină", "Se coace.", "u1", false, null));
+        repository.insert(new Recipe(null, "Supă", "apă", "Se fierbe 100% natural.", "u2", false, null));
 
         assertThat(repository.count("", false)).isEqualTo(2);
         assertThat(repository.find("", false, 1, 50)).extracting(Recipe::title).containsExactly("Supă");
@@ -31,5 +33,11 @@ class RecipeRepositoryTest {
         repository.setFavorite(soup, false);
         assertThat(repository.count("", true)).isZero();
         assertThat(repository.setFavorite(-1, true)).isFalse();
+
+        assertThat(repository.setRating(soup, 4)).isTrue();
+        assertThat(repository.find("supa", false, 0, 1).getFirst().rating()).isEqualTo(4);
+        assertThatThrownBy(() -> repository.setRating(soup, 6)).isInstanceOf(DataIntegrityViolationException.class);
+        repository.setRating(soup, null);
+        assertThat(repository.find("supa", false, 0, 1).getFirst().rating()).isNull();
     }
 }
