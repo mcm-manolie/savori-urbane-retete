@@ -15,22 +15,29 @@
     <form class="toolbar" method="get" th:action="@{/}">
         <input name="q" type="search" th:value="${q}" placeholder="Caută în titlu, ingrediente, descriere…" aria-label="Caută">
         <button type="submit">Caută</button>
+        <label><input type="checkbox" name="favorites" value="true" th:checked="${favorites}"
+                      onchange="this.form.submit()"> Doar favorite ★</label>
         <span th:text="|${total} rânduri|">0 rânduri</span>
         <nav>
-            <a th:if="${page > 1}" th:href="@{/(q=${q}, page=1)}">« Prima</a>
-            <a th:if="${page > 1}" th:href="@{/(q=${q}, page=${page - 1})}">‹ Înapoi</a>
+            <a th:if="${page > 1}" th:href="@{/(q=${q}, favorites=${favorites}, page=1)}">« Prima</a>
+            <a th:if="${page > 1}" th:href="@{/(q=${q}, favorites=${favorites}, page=${page - 1})}">‹ Înapoi</a>
             <span th:text="|Pagina ${page} din ${pages}|">Pagina</span>
-            <a th:if="${page < pages}" th:href="@{/(q=${q}, page=${page + 1})}">Înainte ›</a>
-            <a th:if="${page < pages}" th:href="@{/(q=${q}, page=${pages})}">Ultima »</a>
+            <a th:if="${page < pages}" th:href="@{/(q=${q}, favorites=${favorites}, page=${page + 1})}">Înainte ›</a>
+            <a th:if="${page < pages}" th:href="@{/(q=${q}, favorites=${favorites}, page=${pages})}">Ultima »</a>
         </nav>
     </form>
     <div class="table-wrap">
         <table>
             <thead>
-            <tr><th>id</th><th>title</th><th>ingredients</th><th>description</th></tr>
+            <tr><th aria-label="favorite">★</th><th>id</th><th>title</th><th>ingredients</th><th>description</th></tr>
             </thead>
             <tbody>
             <tr th:each="recipe : ${recipes}">
+                <td>
+                    <button type="button" class="star" th:data-id="${recipe.id}"
+                            th:aria-pressed="${recipe.favorite}" th:text="${recipe.favorite} ? '★' : '☆'"
+                            th:aria-label="|Favorit: ${recipe.title}|">☆</button>
+                </td>
                 <td th:text="${recipe.id}">1</td>
                 <td><a th:href="${recipe.sourceUrl}" th:text="${recipe.title}" target="_blank" rel="noopener">Titlu</a></td>
                 <td>
@@ -49,11 +56,30 @@
                 </td>
             </tr>
             <tr th:if="${recipes.isEmpty()}">
-                <td colspan="4">Niciun rând.</td>
+                <td colspan="5">Niciun rând.</td>
             </tr>
             </tbody>
         </table>
     </div>
 </main>
+<script th:inline="javascript">
+    const favoritesOnly = /*[[${favorites}]]*/ false;
+    document.querySelectorAll('.star').forEach(star => star.addEventListener('click', async () => {
+        const enable = star.getAttribute('aria-pressed') !== 'true';
+        star.disabled = true;
+        try {
+            const response = await fetch(`/recipes/${star.dataset.id}/favorite`, {method: enable ? 'PUT' : 'DELETE'});
+            if (!response.ok) throw new Error(response.status);
+            star.setAttribute('aria-pressed', enable);
+            star.textContent = enable ? '★' : '☆';
+            // The row no longer belongs in the filtered view.
+            if (favoritesOnly && !enable) location.reload();
+        } catch (error) {
+            alert('Nu s-a putut salva. Încercați din nou.');
+        } finally {
+            star.disabled = false;
+        }
+    }));
+</script>
 </body>
 </html>

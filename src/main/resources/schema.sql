@@ -5,3 +5,6 @@ CREATE TABLE IF NOT EXISTS recipe (
     description TEXT          NOT NULL,   -- the recipe text
     source_url  VARCHAR(1000) NOT NULL UNIQUE
 );
+
+-- Added after the first release, so existing tables get it here.
+ALTER TABLE recipe ADD COLUMN IF NOT EXISTS favorite BOOLEAN NOT NULL DEFAULT FALSE;

@@ -15,6 +15,9 @@ Requires Java 21 and PostgreSQL. Maven is provided by the wrapper.
 
 Collections of recipes (titles with the plural "rețete") are not imported.
 
+Each row has a star to mark it as a favorite, and the table can be filtered to
+favorites only. Favorites are stored in the `favorite` column.
+
 All recipes are imported on startup when the table is empty. To add recipes
 published since then:
 

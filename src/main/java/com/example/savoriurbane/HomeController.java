@@ -18,12 +18,14 @@ public class HomeController {
 
     @GetMapping("/")
     public String home(@RequestParam(defaultValue = "") String q,
+            @RequestParam(defaultValue = "false") boolean favorites,
             @RequestParam(defaultValue = "1") int page, Model model) {
-        int total = recipes.count(q);
+        int total = recipes.count(q, favorites);
         int pages = Math.max(1, (total + PAGE_SIZE - 1) / PAGE_SIZE);
         int current = Math.clamp(page, 1, pages);
-        model.addAttribute("recipes", recipes.find(q, (current - 1) * PAGE_SIZE, PAGE_SIZE));
+        model.addAttribute("recipes", recipes.find(q, favorites, (current - 1) * PAGE_SIZE, PAGE_SIZE));
         model.addAttribute("q", q);
+        model.addAttribute("favorites", favorites);
         model.addAttribute("total", total);
         model.addAttribute("page", current);
         model.addAttribute("pages", pages);
