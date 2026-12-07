@@ -19,7 +19,9 @@ tbody tr:nth-child(even) { background: #fafbfc; }
 tbody tr:hover { background: #fff6e0; }
 summary { cursor: pointer; }
 td ul { margin: .5rem 0 0; padding-left: 1.2rem; }
-.description { white-space: pre-line; margin-top: .5rem; max-height: 24rem; overflow: auto; }
+.description h3 { font-size: 1em; margin: .75rem 0 .25rem; }
+.description p { margin: .5rem 0; }
+.description { margin-top: .5rem; max-height: 24rem; overflow: auto; }
 .star { border: 0; background: none; padding: 0; cursor: pointer; font-size: 1.3rem; line-height: 1; color: #9aa0a8; }
 .star[aria-pressed="true"] { color: #e8a200; }
 .rating { white-space: nowrap; }

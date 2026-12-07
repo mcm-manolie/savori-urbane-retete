@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--/* The description as paragraphs and headings, with its links. */-->
+<th:block th:fragment="description(recipe)">
+    <th:block th:each="paragraph : ${recipe.paragraphs()}">
+        <h3 th:if="${paragraph.heading}"><th:block th:insert="~{::segments(${paragraph.segments})}"/></h3>
+        <p th:unless="${paragraph.heading}"><th:block th:insert="~{::segments(${paragraph.segments})}"/></p>
+    </th:block>
+</th:block>
+
+<th:block th:fragment="segments(segments)"><th:block th:each="segment : ${segments}"><a th:if="${segment.url}" th:href="${segment.url}" th:text="${segment.text}" target="_blank" rel="noopener"></a><th:block th:unless="${segment.url}" th:text="${segment.text}"/></th:block></th:block>
+</body>
+</html>

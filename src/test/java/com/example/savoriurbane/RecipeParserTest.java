@@ -27,6 +27,26 @@ class RecipeParserTest {
     }
 
     @Test
+    void keepsLinksThatSayAici() {
+        String html = """
+                <div class="easyrecipe"><ul><li class="ingredient">sare</li></ul></div>
+                <p>Intro.</p>
+                <p>Ceafa merge bine – <a href="https://x.test/ceafa"><strong>rețeta aici</strong></a>. Și <a href="https://x.test/alt">altul</a>.</p>
+                <p><a href="//x.test/sosuri">Aici găsiți sosuri</a></p>
+                <p>Rău: <a href="javascript:alert(1)">aici</a>.</p>
+                """;
+
+        Recipe recipe = RecipeParser.parse("Titlu", html, "url").orElseThrow();
+
+        assertThat(recipe.description()).isEqualTo(
+                "Intro.\n\nCeafa merge bine – rețeta aici. Și altul.\n\nAici găsiți sosuri\n\nRău: aici.");
+        assertThat(recipe.paragraphs()).flatExtracting(Recipe.Paragraph::segments)
+                .filteredOn(segment -> segment.url() != null)
+                .containsExactly(new Recipe.Segment("rețeta aici", "https://x.test/ceafa"),
+                        new Recipe.Segment("Aici găsiți sosuri", "https://x.test/sosuri"));
+    }
+
+    @Test
     void ignoresPostWithoutIngredients() {
         assertThat(RecipeParser.parse("T", "<p>Aniversare</p>", "url")).isEmpty();
     }

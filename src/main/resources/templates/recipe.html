@@ -28,12 +28,7 @@
         </ul>
     </section>
 
-    <article>
-        <th:block th:each="paragraph : ${recipe.paragraphs()}">
-            <h3 th:if="${paragraph.heading}" th:text="${paragraph.text}">Subtitlu</h3>
-            <p th:unless="${paragraph.heading}" th:text="${paragraph.text}">Text</p>
-        </th:block>
-    </article>
+    <article th:insert="~{fragments :: description(${recipe})}"></article>
 
     <p class="source"><a th:href="${recipe.sourceUrl}" target="_blank" rel="noopener">Vezi rețeta originală, cu fotografii, pe savoriurbane.com</a></p>
 </main>

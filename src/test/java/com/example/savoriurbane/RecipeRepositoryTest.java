@@ -17,8 +17,8 @@ class RecipeRepositoryTest {
 
     @Test
     void searchesAndPages() {
-        repository.insert(new Recipe(null, "Prăjitură", "100 g făină", "Se coace.", "u1", false, null, null));
-        repository.insert(new Recipe(null, "Supă", "apă", "Se fierbe 100% natural.", "u2", false, null, null));
+        repository.insert(new Recipe(null, "Prăjitură", "100 g făină", "Se coace.", "u1", false, null, null, null));
+        repository.insert(new Recipe(null, "Supă", "apă", "Se fierbe 100% natural.", "u2", false, null, null, null));
 
         assertThat(repository.count("", false)).isEqualTo(2);
         assertThat(repository.find("", false, 1, 50)).extracting(Recipe::title).containsExactly("Supă");
@@ -44,5 +44,16 @@ class RecipeRepositoryTest {
         assertThat(repository.findById(soup).orElseThrow().notes()).isEqualTo("Mai puțină sare.");
         repository.setNotes(soup, "   ");
         assertThat(repository.findById(soup).orElseThrow().notes()).isNull();
+
+        repository.setNotes(soup, "bună");
+        repository.setRating(soup, 5);
+        repository.setFavorite(soup, true);
+        repository.refresh(new Recipe(null, "Supă", "apă", "Text nou", "u2", false, null, null, "0 4 https://x.test"));
+        Recipe refreshed = repository.findById(soup).orElseThrow();
+        assertThat(refreshed.description()).isEqualTo("Text nou");
+        assertThat(refreshed.descriptionLinks()).isEqualTo("0 4 https://x.test");
+        assertThat(refreshed.notes()).isEqualTo("bună");
+        assertThat(refreshed.rating()).isEqualTo(5);
+        assertThat(refreshed.favorite()).isTrue();
     }
 }

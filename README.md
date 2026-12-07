@@ -28,4 +28,9 @@ published since then:
 
     ./mvnw spring-boot:run -Dspring-boot.run.arguments=--recipes.import=true
 
+Links in the text that say "aici" are kept. To re-read the text of recipes already
+stored (favorites, ratings and notes are kept):
+
+    ./mvnw spring-boot:run -Dspring-boot.run.arguments=--recipes.refresh=true
+
 To import from scratch, drop the `recipe` table and restart.

@@ -10,3 +10,5 @@ CREATE TABLE IF NOT EXISTS recipe (
 ALTER TABLE recipe ADD COLUMN IF NOT EXISTS favorite BOOLEAN NOT NULL DEFAULT FALSE;
 ALTER TABLE recipe ADD COLUMN IF NOT EXISTS rating SMALLINT CHECK (rating BETWEEN 1 AND 5);   -- null: not rated
 ALTER TABLE recipe ADD COLUMN IF NOT EXISTS notes TEXT;   -- written by the user; null: none
+-- Links inside description, one "start end url" per line, as character positions.
+ALTER TABLE recipe ADD COLUMN IF NOT EXISTS description_links TEXT;

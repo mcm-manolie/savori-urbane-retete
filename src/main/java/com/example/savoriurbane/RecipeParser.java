@@ -4,6 +4,7 @@ import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import org.jsoup.Jsoup;
@@ -17,6 +18,10 @@ final class RecipeParser {
 
     /** The plural "re\u021bete"; a single recipe is titled "re\u021beta". */
     private static final Pattern PLURAL_RECIPES = Pattern.compile("\\bretete\\b");
+
+    private static final Pattern AICI = Pattern.compile("(?i)\\baici\\b");
+    private static final Pattern MARKER = Pattern.compile("\uE000(\\d+)\uE001([^\uE000-\uE002]*)\uE002");
+    private static final String MARKED = "data-marked";
 
     private RecipeParser() {
     }
@@ -36,6 +41,8 @@ final class RecipeParser {
             return Optional.empty();
         }
 
+        List<String> urls = markLinks(doc);
+
         // Some posts keep the method inside the recipe box; save it before dropping the box.
         List<String> boxed = doc.select(".easyrecipe .ERSInstructions li, .easyrecipe .ERSNotes").eachText();
         doc.select(".easyrecipe, img, iframe, script, style").remove();
@@ -44,15 +51,52 @@ final class RecipeParser {
         for (Element block : doc.select(BLOCKS)) {
             boolean nested = block.parents().stream().anyMatch(parent -> parent.is("p, li"));
             String text = block.text().replace(' ', ' ').strip();
-            // A block that is nearly all link text points to another article.
-            boolean promo = block.select("a").text().length() > text.length() * 0.6;
+            // A block that is nearly all link text points to another article; "aici" links are wanted.
+            boolean promo = block.select("a[" + MARKED + "]").isEmpty()
+                    && block.select("a").text().length() > text.length() * 0.6;
             if (!nested && !text.isEmpty() && !promo) {
                 paragraphs.add(text);
             }
         }
         paragraphs.addAll(boxed);
 
-        return Optional.of(new Recipe(null, title, String.join("\n", ingredients),
-                String.join("\n\n", paragraphs), sourceUrl, false, null, null));
+        // Turn the markers into link positions, leaving plain text behind.
+        String marked = String.join("\n\n", paragraphs);
+        StringBuilder description = new StringBuilder();
+        List<String> links = new ArrayList<>();
+        Matcher matcher = MARKER.matcher(marked);
+        int copied = 0;
+        while (matcher.find()) {
+            description.append(marked, copied, matcher.start());
+            String label = matcher.group(2);
+            int start = description.length() + label.length() - label.stripLeading().length();
+            description.append(label);
+            int end = start + label.strip().length();
+            links.add(new Recipe.Link(start, end, urls.get(Integer.parseInt(matcher.group(1)))).format());
+            copied = matcher.end();
+        }
+        description.append(marked.substring(copied));
+
+        return Optional.of(new Recipe(null, title, String.join("\n", ingredients), description.toString(),
+                sourceUrl, false, null, null, links.isEmpty() ? null : String.join("\n", links)));
+    }
+
+    /**
+     * Surrounds the text of each web link that says "aici" with private-use characters, so that its
+     * place can be found again after the HTML is flattened. Returns the addresses, by marker number.
+     */
+    private static List<String> markLinks(Document doc) {
+        List<String> urls = new ArrayList<>();
+        for (Element link : doc.select("a[href]")) {
+            String url = link.attr("href").strip().replace(" ", "%20");
+            if (url.startsWith("//")) {
+                url = "https:" + url;
+            }
+            if (AICI.matcher(link.text()).find() && url.matches("(?i)https?://.+")) {
+                link.prependText("\uE000" + urls.size() + "\uE001").appendText("\uE002").attr(MARKED, true);
+                urls.add(url);
+            }
+        }
+        return urls;
     }
 }

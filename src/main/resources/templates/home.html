@@ -60,7 +60,7 @@
                 <td>
                     <details>
                         <summary th:text="${#strings.abbreviate(recipe.description, 120)}">descriere</summary>
-                        <div class="description" th:text="${recipe.description}">text</div>
+                        <div class="description" th:insert="~{fragments :: description(${recipe})}"></div>
                     </details>
                 </td>
             </tr>

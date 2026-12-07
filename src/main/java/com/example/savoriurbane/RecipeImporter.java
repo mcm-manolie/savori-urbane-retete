@@ -20,8 +20,8 @@ import org.springframework.web.util.HtmlUtils;
 
 /**
  * Copies every recipe on the site into the database, 100 posts per request, in title order.
- * Runs on startup when the table is empty or {@code recipes.import=true}. Recipes already
- * stored are left as they are, so running it again only adds what is missing.
+ * Runs on startup when the table is empty or {@code recipes.import=true}, adding what is missing.
+ * With {@code recipes.refresh=true} it also re-reads the text of the recipes already stored.
  */
 @Component
 public class RecipeImporter implements ApplicationRunner {
@@ -34,11 +34,13 @@ public class RecipeImporter implements ApplicationRunner {
     private final RestClient restClient;
     private final boolean requested;
     private final boolean enabled;
+    private final boolean refresh;
 
     public RecipeImporter(RecipeRepository repository,
             @Value("${recipes.base-url}") String baseUrl,
             @Value("${recipes.import:false}") boolean requested,
-            @Value("${recipes.import-when-empty:true}") boolean enabled) {
+            @Value("${recipes.import-when-empty:true}") boolean enabled,
+            @Value("${recipes.refresh:false}") boolean refresh) {
         var factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(Duration.ofSeconds(5));
         factory.setReadTimeout(Duration.ofMinutes(2));
@@ -50,11 +52,12 @@ public class RecipeImporter implements ApplicationRunner {
                 .build();
         this.requested = requested;
         this.enabled = enabled;
+        this.refresh = refresh;
     }
 
     @Override
     public void run(ApplicationArguments args) throws InterruptedException {
-        if (requested || (enabled && repository.count("", false) == 0)) {
+        if (requested || refresh || (enabled && repository.count("", false) == 0)) {
             importAll();
         }
     }
@@ -62,6 +65,7 @@ public class RecipeImporter implements ApplicationRunner {
     private void importAll() throws InterruptedException {
         Set<String> stored = repository.sourceUrls();
         int added = 0;
+        int refreshed = 0;
         int skipped = 0;
         int pages = 1;
         for (int page = 1; page <= pages; page++) {
@@ -72,12 +76,16 @@ public class RecipeImporter implements ApplicationRunner {
             }
             pages = Integer.parseInt(response.getHeaders().getFirst("X-WP-TotalPages"));
             for (Post post : response.getBody()) {
-                if (stored.contains(post.link())) {
+                boolean known = stored.contains(post.link());
+                if (known && !refresh) {
                     continue;
                 }
                 var recipe = RecipeParser.parse(HtmlUtils.htmlUnescape(post.title().rendered()),
                         post.content().rendered(), post.link());
-                if (recipe.isPresent()) {
+                if (recipe.isPresent() && known) {
+                    repository.refresh(recipe.get());
+                    refreshed++;
+                } else if (recipe.isPresent()) {
                     repository.insert(recipe.get());
                     stored.add(post.link());
                     added++;
@@ -88,7 +96,8 @@ public class RecipeImporter implements ApplicationRunner {
             log.info("Import page {}/{}: {} added, {} skipped so far", page, pages, added, skipped);
             Thread.sleep(PAUSE);
         }
-        log.info("Import finished: {} added, {} skipped, {} stored", added, skipped, repository.count("", false));
+        log.info("Import finished: {} added, {} refreshed, {} skipped, {} stored", added, refreshed, skipped,
+                repository.count("", false));
     }
 
     /** Null when the page could not be read after several attempts. */
