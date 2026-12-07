@@ -4,6 +4,7 @@ header h1 { margin: 0; font-size: 1.3rem; }
 main { padding: 0 1.5rem 1.5rem; }
 .toolbar { display: flex; gap: 1rem; align-items: center; margin-bottom: .75rem; }
 .toolbar input { flex: 0 1 28rem; padding: .45rem .6rem; border: 1px solid #c8ccd2; border-radius: 4px; }
+.toolbar nav { display: flex; gap: .75rem; margin-left: auto; }
 .table-wrap { overflow: auto; max-height: calc(100vh - 11rem); background: #fff; border: 1px solid #d5d8de; }
 table { width: 100%; border-collapse: collapse; table-layout: fixed; min-width: 800px; }
 th, td { border: 1px solid #e1e4e8; padding: .45rem .6rem; text-align: left; vertical-align: top; overflow-wrap: anywhere; }

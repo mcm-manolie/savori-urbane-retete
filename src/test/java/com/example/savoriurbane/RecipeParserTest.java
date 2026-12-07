@@ -39,12 +39,4 @@ class RecipeParserTest {
         assertThat(RecipeParser.parse("Sarmale de post în 3 REȚETE", html, "url")).isEmpty();
         assertThat(RecipeParser.parse("Afinată de casă rețeta de lichior", html, "url")).isPresent();
     }
-
-    @Test
-    void readsIndexLinksInOrder() {
-        String html = "<p><a href='skip'>A</a></p><ul><li><strong><a href='u1'>1</a></strong></li>"
-                + "<li><strong><a href='u2'>2</a></strong></li></ul>";
-
-        assertThat(RecipeParser.indexLinks(html)).containsExactly("u1", "u2");
-    }
 }

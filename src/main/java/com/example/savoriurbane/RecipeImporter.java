@@ -1,9 +1,8 @@
 package com.example.savoriurbane;
 
-import java.net.URI;
 import java.time.Duration;
 import java.util.List;
-import java.util.Optional;
+import java.util.Set;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -12,6 +11,7 @@ import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseEntity;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
@@ -19,81 +19,97 @@ import org.springframework.web.client.RestClientException;
 import org.springframework.web.util.HtmlUtils;
 
 /**
- * On startup, fills the database from the site's A-Z recipe list until it holds
- * {@code recipes.import-limit} recipes. Recipes already stored are not fetched again.
+ * Copies every recipe on the site into the database, 100 posts per request, in title order.
+ * Runs on startup when the table is empty or {@code recipes.import=true}. Recipes already
+ * stored are left as they are, so running it again only adds what is missing.
  */
 @Component
 public class RecipeImporter implements ApplicationRunner {
 
-    private static final String INDEX_SLUG = "lista-retete-de-la-a-la-z";
-    private static final Duration PAUSE = Duration.ofMillis(500);
+    private static final int ATTEMPTS = 3;
+    private static final Duration PAUSE = Duration.ofSeconds(1);
     private static final Logger log = LoggerFactory.getLogger(RecipeImporter.class);
 
     private final RecipeRepository repository;
     private final RestClient restClient;
-    private final int limit;
+    private final boolean requested;
+    private final boolean enabled;
 
     public RecipeImporter(RecipeRepository repository,
             @Value("${recipes.base-url}") String baseUrl,
-            @Value("${recipes.import-limit}") int limit) {
+            @Value("${recipes.import:false}") boolean requested,
+            @Value("${recipes.import-when-empty:true}") boolean enabled) {
         var factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(Duration.ofSeconds(5));
-        factory.setReadTimeout(Duration.ofSeconds(60));
+        factory.setReadTimeout(Duration.ofMinutes(2));
         this.repository = repository;
         this.restClient = RestClient.builder()
                 .baseUrl(baseUrl)
                 .requestFactory(factory)
                 .defaultHeader(HttpHeaders.USER_AGENT, "RecipeReader/1.0")
                 .build();
-        this.limit = limit;
+        this.requested = requested;
+        this.enabled = enabled;
     }
 
     @Override
     public void run(ApplicationArguments args) throws InterruptedException {
-        int stored = repository.count();
-        if (stored >= limit) {
-            return;
+        if (requested || (enabled && repository.count("") == 0)) {
+            importAll();
         }
-        try {
-            for (String link : RecipeParser.indexLinks(fetch("pages", INDEX_SLUG).orElseThrow().content().rendered())) {
-                if (stored >= limit) {
-                    break;
-                }
-                if (repository.exists(link)) {
+    }
+
+    private void importAll() throws InterruptedException {
+        Set<String> stored = repository.sourceUrls();
+        int added = 0;
+        int skipped = 0;
+        int pages = 1;
+        for (int page = 1; page <= pages; page++) {
+            ResponseEntity<List<Post>> response = fetch(page);
+            if (response == null) {
+                log.warn("Import stopped at page {}. Run again with recipes.import=true to finish.", page);
+                break;
+            }
+            pages = Integer.parseInt(response.getHeaders().getFirst("X-WP-TotalPages"));
+            for (Post post : response.getBody()) {
+                if (stored.contains(post.link())) {
                     continue;
                 }
-                Thread.sleep(PAUSE);
-                Optional<Recipe> recipe = fetch("posts", slug(link)).flatMap(post -> RecipeParser.parse(
-                        HtmlUtils.htmlUnescape(post.title().rendered()), post.content().rendered(), link));
+                var recipe = RecipeParser.parse(HtmlUtils.htmlUnescape(post.title().rendered()),
+                        post.content().rendered(), post.link());
                 if (recipe.isPresent()) {
                     repository.insert(recipe.get());
-                    stored++;
-                    log.info("Imported {}/{}: {}", stored, limit, recipe.get().title());
+                    stored.add(post.link());
+                    added++;
                 } else {
-                    log.info("Skipped, not a single recipe: {}", link);
+                    skipped++;
                 }
             }
-        } catch (RestClientException e) {
-            // The app still serves what is stored; the next start resumes the import.
-            log.warn("Import stopped at {} recipes", stored, e);
+            log.info("Import page {}/{}: {} added, {} skipped so far", page, pages, added, skipped);
+            Thread.sleep(PAUSE);
         }
+        log.info("Import finished: {} added, {} skipped, {} stored", added, skipped, repository.count(""));
     }
 
-    private Optional<Post> fetch(String type, String slug) {
-        List<Post> found = restClient.get()
-                .uri("/wp-json/wp/v2/{type}?slug={slug}&_fields=title,content", type, slug)
-                .retrieve()
-                .body(new ParameterizedTypeReference<List<Post>>() {
-                });
-        return found == null ? Optional.empty() : found.stream().findFirst();
+    /** Null when the page could not be read after several attempts. */
+    private ResponseEntity<List<Post>> fetch(int page) throws InterruptedException {
+        for (int attempt = 1; attempt <= ATTEMPTS; attempt++) {
+            try {
+                return restClient.get()
+                        .uri("/wp-json/wp/v2/posts?per_page=100&page={page}&orderby=title&order=asc"
+                                + "&_fields=link,title,content", page)
+                        .retrieve()
+                        .toEntity(new ParameterizedTypeReference<List<Post>>() {
+                        });
+            } catch (RestClientException e) {
+                log.warn("Page {}, attempt {} failed: {}", page, attempt, e.getMessage());
+                Thread.sleep(PAUSE.multipliedBy(5));
+            }
+        }
+        return null;
     }
 
-    private static String slug(String link) {
-        String[] parts = URI.create(link).getRawPath().split("/");
-        return parts[parts.length - 1];
-    }
-
-    record Post(Rendered title, Rendered content) {
+    record Post(String link, Rendered title, Rendered content) {
     }
 
     record Rendered(String rendered) {

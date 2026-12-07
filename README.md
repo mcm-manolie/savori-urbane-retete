@@ -1,8 +1,8 @@
 # savori-urbane
 
 A Spring Boot web app that stores recipes from the
-[savoriurbane.com A-Z list](https://savoriurbane.com/lista-retete-de-la-a-la-z/)
-in a local H2 database and shows the table on its home page.
+[savoriurbane.com](https://savoriurbane.com/lista-retete-de-la-a-la-z/)
+in a local PostgreSQL database and shows the table on its home page.
 
 Requires Java 21 and PostgreSQL. Maven is provided by the wrapper.
 
@@ -15,6 +15,9 @@ Requires Java 21 and PostgreSQL. Maven is provided by the wrapper.
 
 Collections of recipes (titles with the plural "rețete") are not imported.
 
-On startup the app imports recipes until it holds `recipes.import-limit` of them
-(see `application.properties`). To import from
-scratch, drop the `recipe` table and restart.
+All recipes are imported on startup when the table is empty. To add recipes
+published since then:
+
+    ./mvnw spring-boot:run -Dspring-boot.run.arguments=--recipes.import=true
+
+To import from scratch, drop the `recipe` table and restart.

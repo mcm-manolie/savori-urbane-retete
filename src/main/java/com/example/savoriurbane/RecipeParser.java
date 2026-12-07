@@ -21,11 +21,6 @@ final class RecipeParser {
     private RecipeParser() {
     }
 
-    /** Recipe links on the A-Z page, in the order listed. */
-    static List<String> indexLinks(String html) {
-        return Jsoup.parseBodyFragment(html).select("li > strong > a[href]").eachAttr("href");
-    }
-
     /** Whether the title announces a collection of recipes, with or without diacritics. */
     static boolean isRecipeList(String title) {
         String plain = Normalizer.normalize(title, Normalizer.Form.NFD).replaceAll("\\p{M}", "");
