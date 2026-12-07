@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="ro" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Rețete de la Savori Urbane</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<header>
+    <h1>Ultimele rețete</h1>
+    <p>Rețete și fotografii de pe <a href="https://savoriurbane.com">savoriurbane.com</a></p>
+</header>
+<main>
+    <p class="empty" th:if="${recipes.isEmpty()}">Rețetele nu pot fi încărcate acum. Încercați din nou mai târziu.</p>
+    <ul class="grid">
+        <li class="card" th:each="recipe : ${recipes}">
+            <a th:href="${recipe.url}" target="_blank" rel="noopener">
+                <img th:if="${recipe.imageUrl}" th:src="${recipe.imageUrl}" alt="" loading="lazy">
+                <h2 th:text="${recipe.title}">Titlu</h2>
+                <p th:text="${#strings.abbreviate(recipe.excerpt, 160)}">Descriere</p>
+            </a>
+        </li>
+    </ul>
+</main>
+</body>
+</html>
